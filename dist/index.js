@@ -75,7 +75,7 @@ const doIconator = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     });
     return iconData;
 });
-const buildIconator = (config = (0, settings_1.settings)()) => __awaiter(void 0, void 0, void 0, function* () {
+const buildIconator = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (config = (0, settings_1.settings)()) {
     const mergedSettings = Object.assign((0, settings_1.settings)(), config);
     const result = yield doIconator(mergedSettings);
     return result;

@@ -6,10 +6,10 @@ import {
 } from "./icons";
 import { settings } from "../__mock__";
 const { readdir, stat } = require("fs").promises;
-import rimraf from "rimraf";
+import { rimrafSync } from "rimraf";
 
 beforeEach(async () => {
-  rimraf.sync(".cache");
+  rimrafSync(".cache");
 });
 
 describe("Icons", () => {

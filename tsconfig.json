@@ -1,11 +1,12 @@
 {
 	"compilerOptions": {
-		"module": "CommonJS",
+		"module": "node16",
 		"esModuleInterop": true,
 		"target": "es6",
-		"moduleResolution": "node",
+		"moduleResolution": "node16",
 		"resolveJsonModule": true,
 		"sourceMap": true,
+		"isolatedModules": true,
 		"rootDir": "src",
 		"outDir": "dist",
 		"declaration": true

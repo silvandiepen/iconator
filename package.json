@@ -1,6 +1,6 @@
 {
   "name": "iconator",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Generate Favicons and other icons",
   "main": "dist/index.js",
   "bin": {
@@ -13,7 +13,7 @@
     "build:icons:function": "node dist/test/functional.js",
     "test:function": "node dist/test/functional.js",
     "test": "npm run build:icons:cli && npm run build:icons:function && npm run test:unit",
-    "test:unit": "jest --verbose",
+    "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --verbose",
     "pretest:unit": "node dist/test/clean.js"
   },
   "repository": {
@@ -37,29 +37,26 @@
     }
   },
   "devDependencies": {
-    "@babel/core": "^7.15.8",
-    "@babel/preset-env": "^7.15.8",
-    "@babel/register": "^7.15.3",
-    "@types/jest": "^27.0.2",
-    "@types/rimraf": "^3.0.2",
-    "@types/sharp": "^0.29.2",
+    "@types/jest": "^30.0.0",
     "husky": "^4.3.8",
-    "jest": "^27.2.4",
-    "ts-jest": "^27.0.5",
-    "ts-lint": "^4.5.1",
-    "typescript": "^4.4.3"
+    "jest": "^30.5.2",
+    "rimraf": "^6.0.1",
+    "ts-jest": "^29.4.12",
+    "typescript": "^5.9.3"
   },
   "dependencies": {
-    "cli-block": "^1.3.1",
-    "image-hash": "^4.0.1",
-    "imghash": "^0.0.9",
-    "jimp": "^0.16.1",
-    "ncp": "^2.0.0",
-    "png-js": "^1.0.0",
+    "cli-block": "^1.5.1",
+    "jimp": "^1.6.1",
     "png-to-ico": "^2.1.2",
-    "rimraf": "^3.0.2",
     "xml-js": "^1.6.11",
-    "yargs": "^17.2.1",
-    "lodash": "^4.17.21"
+    "yargs": "^17.2.1"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
   }
 }

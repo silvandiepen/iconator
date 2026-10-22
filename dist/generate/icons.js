@@ -16,41 +16,51 @@ exports.buildIcons = exports.loadSourceImage = exports.processIcon = exports.cre
 const icons_json_1 = __importDefault(require("../icons.json"));
 const cli_block_1 = require("cli-block");
 const utils_1 = require("../utils");
-const lodash_1 = require("lodash");
 // import { isCached, createCacheFile, moveCachedIcons } from "../cache";
 const path_1 = require("path");
+const promises_1 = require("fs/promises");
 const png_to_ico_1 = __importDefault(require("png-to-ico"));
-const jimp_1 = __importDefault(require("jimp"));
-const { writeFile, mkdir } = require("fs").promises;
+const jimp_1 = require("jimp");
 const createFolder = (folder) => __awaiter(void 0, void 0, void 0, function* () {
-    yield mkdir(folder, { recursive: true }, () => {
-        return;
-    });
+    yield (0, promises_1.mkdir)(folder, { recursive: true });
 });
 exports.createFolder = createFolder;
 const processIcon = (image, icon, payload) => __awaiter(void 0, void 0, void 0, function* () {
-    const processImage = Object.assign(Object.create(Object.getPrototypeOf(image)), image);
-    icon.width && icon.height && processImage.scaleToFit(icon.width, icon.height);
-    icon.rotate && processImage.rotate(icon.rotate);
-    !icon.transparent && processImage.background(0xffffffff);
+    let processImage = image.clone();
+    if (icon.width && icon.height) {
+        processImage = processImage.scaleToFit({ w: icon.width, h: icon.height });
+    }
+    if (icon.rotate) {
+        processImage = processImage.rotate(icon.rotate);
+    }
+    if (!icon.transparent) {
+        // Flatten onto white. The Apple touch/startup, Coast and Firefox sets are
+        // declared non-transparent and must not ship an alpha channel.
+        const backdrop = new jimp_1.Jimp({
+            width: processImage.bitmap.width,
+            height: processImage.bitmap.height,
+            color: 0xffffffff,
+        });
+        processImage = backdrop.composite(processImage, 0, 0).opaque();
+    }
     const filePath = (0, path_1.join)(payload.output, icon.name);
     const cacheFilePath = (0, path_1.join)(process.cwd(), ".cache/iconator", icon.name);
     yield (0, exports.createFolder)((0, path_1.dirname)(filePath));
     yield (0, exports.createFolder)(".cache/iconator");
-    const buffer = yield processImage.getBufferAsync(jimp_1.default.MIME_PNG);
+    const buffer = yield processImage.getBuffer(jimp_1.JimpMime.png);
     if ((0, path_1.extname)(icon.name) === ".ico") {
         const icoFile = yield (0, png_to_ico_1.default)(buffer);
-        yield writeFile(filePath, icoFile);
-        yield writeFile(cacheFilePath, icoFile);
+        yield (0, promises_1.writeFile)(filePath, icoFile);
+        yield (0, promises_1.writeFile)(cacheFilePath, icoFile);
     }
     else {
-        yield writeFile(filePath, buffer);
-        yield writeFile(cacheFilePath, buffer);
+        yield (0, promises_1.writeFile)(filePath, buffer);
+        yield (0, promises_1.writeFile)(cacheFilePath, buffer);
     }
 });
 exports.processIcon = processIcon;
 const loadSourceImage = (input) => __awaiter(void 0, void 0, void 0, function* () {
-    const sourceImage = yield jimp_1.default.read(input);
+    const sourceImage = yield jimp_1.Jimp.read(input);
     return sourceImage;
 });
 exports.loadSourceImage = loadSourceImage;
@@ -82,7 +92,7 @@ const buildIcons = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             const sourceImage = yield (0, exports.loadSourceImage)(payload.input);
             yield (0, utils_1.asyncForEach)(icons_json_1.default[groupName], (icon) => __awaiter(void 0, void 0, void 0, function* () {
                 try {
-                    yield (0, exports.processIcon)((0, lodash_1.cloneDeep)(sourceImage), icon, payload).then(() => {
+                    yield (0, exports.processIcon)(sourceImage, icon, payload).then(() => {
                         fullLog && (0, cli_block_1.blockLineSuccess)(icon.name);
                     });
                 }

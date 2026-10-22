@@ -2,29 +2,36 @@ import { Payload, Icon } from "../types";
 import iconGroups from "../icons.json";
 import { blockLine, blockMid, blockLineSuccess } from "cli-block";
 import { asyncForEach } from "../utils";
-import { cloneDeep } from "lodash";
 // import { isCached, createCacheFile, moveCachedIcons } from "../cache";
 
 import { join, dirname, extname } from "path";
+import { writeFile, mkdir } from "fs/promises";
 import pngToIco from "png-to-ico";
-import Jimp from "jimp";
+import { Jimp, JimpMime } from "jimp";
 
-const { writeFile, mkdir } = require("fs").promises;
 export const createFolder = async (folder: string): Promise<void> => {
-  await mkdir(folder, { recursive: true }, () => {
-    return;
-  });
+  await mkdir(folder, { recursive: true });
 };
 
 export const processIcon = async (image, icon, payload): Promise<void> => {
-  const processImage = Object.assign(
-    Object.create(Object.getPrototypeOf(image)),
-    image
-  );
+  let processImage = image.clone();
 
-  icon.width && icon.height && processImage.scaleToFit(icon.width, icon.height);
-  icon.rotate && processImage.rotate(icon.rotate);
-  !icon.transparent && processImage.background(0xffffffff);
+  if (icon.width && icon.height) {
+    processImage = processImage.scaleToFit({ w: icon.width, h: icon.height });
+  }
+  if (icon.rotate) {
+    processImage = processImage.rotate(icon.rotate);
+  }
+  if (!icon.transparent) {
+    // Flatten onto white. The Apple touch/startup, Coast and Firefox sets are
+    // declared non-transparent and must not ship an alpha channel.
+    const backdrop = new Jimp({
+      width: processImage.bitmap.width,
+      height: processImage.bitmap.height,
+      color: 0xffffffff,
+    });
+    processImage = backdrop.composite(processImage, 0, 0).opaque();
+  }
 
   const filePath = join(payload.output, icon.name);
   const cacheFilePath = join(process.cwd(), ".cache/iconator", icon.name);
@@ -32,7 +39,7 @@ export const processIcon = async (image, icon, payload): Promise<void> => {
   await createFolder(dirname(filePath));
   await createFolder(".cache/iconator");
 
-  const buffer = await processImage.getBufferAsync(Jimp.MIME_PNG);
+  const buffer = await processImage.getBuffer(JimpMime.png);
 
   if (extname(icon.name) === ".ico") {
     const icoFile = await pngToIco(buffer);
@@ -84,7 +91,7 @@ export const buildIcons = async (payload: Payload): Promise<Payload> => {
 
       await asyncForEach(iconGroups[groupName], async (icon: Icon) => {
         try {
-          await processIcon(cloneDeep(sourceImage), icon, payload).then(() => {
+          await processIcon(sourceImage, icon, payload).then(() => {
             fullLog && blockLineSuccess(icon.name);
           });
         } catch (err) {

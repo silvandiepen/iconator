@@ -8,16 +8,13 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 const icons_1 = require("./icons");
 const __mock__1 = require("../__mock__");
 const { readdir, stat } = require("fs").promises;
-const rimraf_1 = __importDefault(require("rimraf"));
+const rimraf_1 = require("rimraf");
 beforeEach(() => __awaiter(void 0, void 0, void 0, function* () {
-    rimraf_1.default.sync(".cache");
+    (0, rimraf_1.rimrafSync)(".cache");
 }));
 describe("Icons", () => {
     it("Create a folder", () => __awaiter(void 0, void 0, void 0, function* () {

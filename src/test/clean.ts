@@ -1,7 +1,7 @@
-import rimraf from "rimraf";
+import { rimrafSync } from "rimraf";
 
 export const cleanup = (folder: string) => {
-	rimraf.sync(folder);
+	rimrafSync(folder);
 };
 
 cleanup("../../temp");
