@@ -12,5 +12,5 @@
 		"declaration": true
 	},
 	"lib": ["es2015"],
-	"exclude": ["node_modules", "dist"]
+	"exclude": ["node_modules", "dist", "src/test", "src/__mock__", "src/**/*.test.ts"]
 }

@@ -1,35 +1,23 @@
 # Settings
 
-| Setting             | Default              | Description                                                                                                            |                                                                            |
-| ------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| input               | `assets/favicon.png` | Input file (jpg,png)                                                                                                   |                                                                            |
-| output              | `img/favicons`       | Output directory, where the files will be placed.                                                                      |                                                                            |
-| destination         | `img/favicons`       | When the output is different from the destination which should be used in the meta tags. You can give the destination. |                                                                            |
-| color               | `white`              | Color used for default backgrounds.                                                                                    |                                                                            |
-| themeColor          | `white`              | Theme color used in the meta tags.                                                                                     |                                                                            |
-| appleStatusBarStyle | `default`            | Apple Status bar style used in the meta tags.                                                                          | default, black, black-translucent                                          |
-| appName             | `NULL`               | App name used in meta tags.                                                                                            |                                                                            |
-| appDeveloper        | `NULL`               | App developer used in meta tags.                                                                                       |                                                                            |
-| appDeveloperUrl     | `NULL`               | App developer url used in meta tags.                                                                                   |                                                                            |
-| appDescription      | `NULL`               | App description used in meta tags.                                                                                     |                                                                            |
-| logging             | `[]`                 | Logging can be slightly altered, you can give no options for default.                                                  | silent, inline, debug                                                      |
-| url                 | ``                   | By default all urls are relative. You can give a url to add this to the links for the files                            |                                                                            |
-| sets                | `[]`                 | By default all sets will be generated, by defining any set, only the defined sets will be generated                    | android, appleIcon, appleStartup, coast, favicons, firefox,windows, yandex |
+Use long CLI flags such as `--themeColor` or the corresponding JavaScript property. Pass lists as space-separated values on the CLI and arrays in JavaScript.
 
-### Logging
+| Option | Default | Purpose |
+| --- | --- | --- |
+| input, -i | assets/favicon.png | Source image path |
+| output, -o | img/favicons | Directory on disk |
+| destination, -d | Same as output | Public path for generated links, for example icons when output is public/icons |
+| url | Empty | Optional origin, for example https://example.com |
+| sets | All | android, appleIcon, appleStartup, coast, favicons, firefox, windows, yandex |
+| meta | Matching sets | android, firefox, windows, yandex, or none on its own |
+| color, -c | white | Manifest background and tile color |
+| themeColor | white | Browser theme color |
+| appleStatusBarStyle | default | Apple status bar style |
+| appName | Empty | Display name in manifests and HTML |
+| appDescription | Empty | Application description |
+| appDeveloper | Empty | Developer name in the Firefox manifest |
+| appDeveloperUrl | Empty | Developer link in the Firefox manifest |
+| logging | Normal | silent, inline, minimal or debug |
+| debug | false | Print resolved settings unless silent |
 
-Logging can be slightly altered, you can give no options for default and `silent`,`inline`, `minimal` or `debug`.
-
-By default the logging will be complete, this shows all information.
-
-**debug**
-Debug will show some more extra information.
-
-**silent**
-Will make sure there is no logging output from Iconator
-
-**inline**
-The loggin has opening and closing elements. these will be hidden when using inline. This option is especially for use in other generators which already provide logging.
-
-**Minimal**
-A minimal way of showing the logs. Without all files, just the headlines.
+Empty arrays select the defaults. Metadata is limited to the chosen icon sets, so `--sets favicons` generates no Android manifest. Use `--meta none` to skip all metadata. Set `destination` explicitly if the disk path is absolute.
