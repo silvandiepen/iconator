@@ -8,13 +8,15 @@
   },
   "scripts": {
     "build": "tsc",
+    "build:docs": "node scripts/build-docs.mjs",
     "dev": "tsc -w",
-    "build:icons:cli": "rm -rf ./img && node dist/cli.js --input=src/test/test.png",
-    "build:icons:function": "node dist/test/functional.js",
-    "test:function": "node dist/test/functional.js",
-    "test": "npm run build:icons:cli && npm run build:icons:function && npm run test:unit",
-    "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --verbose",
-    "pretest:unit": "node dist/test/clean.js"
+    "build:icons:cli": "node dist/cli.js --input=src/test/test.png",
+    "build:icons:function": "node scripts/benchmark.cjs 1",
+    "benchmark": "npm run build && node scripts/benchmark.cjs",
+    "test": "npm run build && npm run test:unit && node --test scripts/verify-output.cjs",
+    "test:function": "npm run build && node --test scripts/verify-output.cjs",
+    "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --verbose",
+    "prepack": "npm run build"
   },
   "repository": {
     "type": "git",
@@ -33,19 +35,21 @@
   "homepage": "https://github.com/silvandiepen/iconator#readme",
   "husky": {
     "hooks": {
-      "pre-commit": "npm run build && npm run test"
+      "pre-commit": "npm test"
     }
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
+    "@types/node": "^18.19.130",
+    "@types/yargs": "^17.0.35",
     "husky": "^4.3.8",
     "jest": "^30.5.2",
-    "rimraf": "^6.0.1",
+    "marked": "15.0.12",
     "ts-jest": "^29.4.12",
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "cli-block": "^1.5.1",
+    "@jimp/js-png": "^1.6.1",
     "jimp": "^1.6.1",
     "png-to-ico": "^2.1.2",
     "xml-js": "^1.6.11",
@@ -58,5 +62,6 @@
   ],
   "engines": {
     "node": ">=18"
-  }
+  },
+  "types": "dist/index.d.ts"
 }

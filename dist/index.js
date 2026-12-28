@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
@@ -10,75 +9,36 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-// Filesystem
-const cli_block_1 = require("cli-block");
-// Functionality
 const settings_1 = require("./settings");
-// import { getPackage } from "./aggregate";
 const generate_1 = require("./generate");
-const PackageJson = require("../package.json");
-const buildIt = (payload) => __awaiter(void 0, void 0, void 0, function* () { return payload; });
-let timer = Date.now();
-const doIconator = (payload) => __awaiter(void 0, void 0, void 0, function* () {
-    const iconData = yield buildIt(payload)
-        .then((s) => {
-        if (!s.logging.includes("silent") && !s.logging.includes("inline"))
-            (0, cli_block_1.blockHeader)(`Iconator ${PackageJson.version} `);
-        return s;
-    })
-        .then((s) => __awaiter(void 0, void 0, void 0, function* () {
-        if (!s.logging.includes("silent") && !s.logging.includes("minimal")) {
-            const filteredSettings = {};
-            Object.keys(s).forEach((key) => s[key] !== settings_1.defaultSettings[key]
-                ? (filteredSettings[key] = s[key])
-                : false);
-            if (s.logging.includes("debug"))
-                yield (0, cli_block_1.blockSettings)(s, {}, {
-                    exclude: ["package"],
-                });
-            else if (s.logging.includes("inline"))
-                yield (0, cli_block_1.blockSettings)(s, {}, {
-                    exclude: ["package", "logging"],
-                });
-            else
-                yield (0, cli_block_1.blockSettings)(filteredSettings, {}, {
-                    exclude: ["package"],
-                });
-        }
-        return s;
-    }))
-        .then(generate_1.buildIcons)
-        .then(generate_1.buildMetaFiles)
-        .then(generate_1.buildHtml)
-        .then((s) => {
-        const diff = Date.now() - timer;
-        if (!s.logging.includes("silent") && !s.logging.includes("inline")) {
-            (0, cli_block_1.blockFooter)(`done in ${Math.round(diff / 100) / 10}s!`);
-        }
-        return {
-            settings: {
-                input: s.input,
-                output: s.output,
-                destination: s.destination,
-                color: s.color,
-                themeColor: s.themeColor,
-                appleStatusBarStyle: s.appleStatusBarStyle,
-                appName: s.appName,
-                appDeveloper: s.appDeveloper,
-                appDeveloperUrl: s.appDeveloperUrl,
-                appDescription: s.appDescription,
-                url: s.url,
-            },
-            icons: s.icons,
-            html: s.html,
-        };
-    });
-    return iconData;
-});
-const buildIconator = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (config = (0, settings_1.settings)()) {
-    const mergedSettings = Object.assign((0, settings_1.settings)(), config);
-    const result = yield doIconator(mergedSettings);
-    return result;
+const { version } = require("../package.json");
+const buildIconator = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (config = {}) {
+    const start = Date.now();
+    const payload = Object.assign(Object.assign({}, settings_1.defaultSettings), config);
+    (0, settings_1.validateSettings)(payload);
+    const silent = payload.logging.includes("silent");
+    const standalone = !silent && !payload.logging.includes("inline");
+    if (standalone)
+        console.log(`Iconator ${version}`);
+    if (!silent && (payload.debug || payload.logging.includes("debug"))) {
+        console.log(payload);
+    }
+    const images = yield (0, generate_1.buildIcons)(payload);
+    const files = yield (0, generate_1.buildMetaFiles)(images);
+    const { icons, html } = yield (0, generate_1.buildHtml)(files);
+    if (standalone)
+        console.log(`Done in ${((Date.now() - start) / 1000).toFixed(1)}s`);
+    const { input, output, destination, color, themeColor, appleStatusBarStyle, appName, appDeveloper, appDeveloperUrl, appDescription, url, } = payload;
+    return {
+        settings: {
+            input, output, destination, color, themeColor, appleStatusBarStyle,
+            appName, appDeveloper, appDeveloperUrl, appDescription, url,
+        },
+        icons,
+        html,
+    };
 });
 exports.default = buildIconator;
+// Support both native ESM default imports and existing require("iconator").default users.
+module.exports = Object.assign(buildIconator, { default: buildIconator });
 //# sourceMappingURL=index.js.map

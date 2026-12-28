@@ -1,95 +1,40 @@
-#!/usr/bin/env node
-
-// Filesystem
-import { blockSettings, blockFooter, blockHeader } from "cli-block";
-
-// Functionality
-import { settings, defaultSettings } from "./settings";
-// import { getPackage } from "./aggregate";
+import { defaultSettings, validateSettings } from "./settings";
 import { buildIcons, buildHtml, buildMetaFiles } from "./generate";
 import { Payload, Output } from "./types";
 
-const PackageJson = require("../package.json");
+const { version } = require("../package.json");
 
-const buildIt = async (payload: Payload): Promise<Payload> => payload;
+const buildIconator = async (config: Partial<Payload> = {}): Promise<Output> => {
+  const start = Date.now();
+  const payload = { ...defaultSettings, ...config };
+  validateSettings(payload);
 
-let timer = Date.now();
+  const silent = payload.logging.includes("silent");
+  const standalone = !silent && !payload.logging.includes("inline");
+  if (standalone) console.log(`Iconator ${version}`);
+  if (!silent && (payload.debug || payload.logging.includes("debug"))) {
+    console.log(payload);
+  }
 
-const doIconator = async (payload: Payload): Promise<Output> => {
-  const iconData = await buildIt(payload)
-    .then((s) => {
-      if (!s.logging.includes("silent") && !s.logging.includes("inline"))
-        blockHeader(`Iconator ${PackageJson.version} `);
-      return s;
-    })
-    .then(async (s) => {
-      if (!s.logging.includes("silent") && !s.logging.includes("minimal")) {
-        const filteredSettings = {};
-        Object.keys(s).forEach((key) =>
-          s[key] !== defaultSettings[key]
-            ? (filteredSettings[key] = s[key])
-            : false
-        );
-        if (s.logging.includes("debug"))
-          await blockSettings(
-            s,
-            {},
-            {
-              exclude: ["package"],
-            }
-          );
-        else if (s.logging.includes("inline"))
-          await blockSettings(
-            s,
-            {},
-            {
-              exclude: ["package", "logging"],
-            }
-          );
-        else
-          await blockSettings(
-            filteredSettings,
-            {},
-            {
-              exclude: ["package"],
-            }
-          );
-      }
-      return s;
-    })
-    .then(buildIcons)
-    .then(buildMetaFiles)
-    .then(buildHtml)
-    .then((s) => {
-      const diff = Date.now() - timer;
+  const images = await buildIcons(payload);
+  const files = await buildMetaFiles(images);
+  const { icons, html } = await buildHtml(files);
 
-      if (!s.logging.includes("silent") && !s.logging.includes("inline")) {
-        blockFooter(`done in ${Math.round(diff / 100) / 10}s!`);
-      }
-      return {
-        settings: {
-          input: s.input,
-          output: s.output,
-          destination: s.destination,
-          color: s.color,
-          themeColor: s.themeColor,
-          appleStatusBarStyle: s.appleStatusBarStyle,
-          appName: s.appName,
-          appDeveloper: s.appDeveloper,
-          appDeveloperUrl: s.appDeveloperUrl,
-          appDescription: s.appDescription,
-          url: s.url,
-        },
-        icons: s.icons,
-        html: s.html,
-      };
-    });
-  return iconData;
+  if (standalone) console.log(`Done in ${((Date.now() - start) / 1000).toFixed(1)}s`);
+  const {
+    input, output, destination, color, themeColor, appleStatusBarStyle,
+    appName, appDeveloper, appDeveloperUrl, appDescription, url,
+  } = payload;
+  return {
+    settings: {
+      input, output, destination, color, themeColor, appleStatusBarStyle,
+      appName, appDeveloper, appDeveloperUrl, appDescription, url,
+    },
+    icons,
+    html,
+  };
 };
 
-const buildIconator = async (config: Payload = settings()) => {
-  const mergedSettings = Object.assign(settings(), config);
-  const result = await doIconator(mergedSettings);
-  return result;
-};
 export default buildIconator;
+// Support both native ESM default imports and existing require("iconator").default users.
+module.exports = Object.assign(buildIconator, { default: buildIconator });

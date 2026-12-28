@@ -1,7 +1,9 @@
-import yargs from "yargs";
+import yargs from "yargs/yargs";
 import { Payload } from "./types";
+import iconGroups from "./icons.json";
+import metaGroups from "./files.json";
 
-export const defaultSettings = {
+export const defaultSettings: Payload = {
   input: "assets/favicon.png",
   output: "img/favicons",
   destination: "",
@@ -19,104 +21,62 @@ export const defaultSettings = {
   url: "",
 };
 
-export const settings = (): Payload => {
-  const cs = (yargs as any).options({
-    input: {
-      required: false,
-      type: "string",
-      default: defaultSettings.input,
-      alias: "i",
-    },
-    output: {
-      required: false,
-      type: "string",
-      default: defaultSettings.output,
-      alias: "o",
-    },
-    destination: {
-      required: false,
-      type: "string",
-      default: defaultSettings.destination,
-      alias: "d",
-    },
-    color: {
-      required: false,
-      type: "string",
-      default: defaultSettings.color,
-      alias: "o",
-    },
-    themeColor: {
-      required: false,
-      type: "string",
-      default: defaultSettings.themeColor,
-      alias: "o",
-    },
-    appleStatusBarStyle: {
-      require: false,
-      type: "string",
-      default: defaultSettings.appleStatusBarStyle,
-    },
-    sets: {
-      required: false,
-      type: "array",
-      default: defaultSettings.sets,
-    },
-    meta: {
-      required: false,
-      type: "array",
-      default: defaultSettings.meta,
-    },
-    debug: {
-      required: false,
-      type: "boolean",
-      default: defaultSettings.debug,
-    },
-    appName: {
-      required: false,
-      type: "string",
-      default: defaultSettings.appName,
-    },
-    appDeveloper: {
-      required: false,
-      type: "string",
-      default: defaultSettings.appDeveloper,
-    },
-    appDeveloperUrl: {
-      required: false,
-      type: "string",
-      default: defaultSettings.appDeveloperUrl,
-    },
-    appDescription: {
-      required: false,
-      type: "string",
-      default: defaultSettings.appDescription,
-    },
-    logging: {
-      require: false,
-      type: "array",
-      default: defaultSettings.logging,
-    },
-    url: {
-      require: false,
-      type: "string",
-      default: defaultSettings.url,
-    },
-  }).argv;
+export const includeSet = (payload: Payload, group: string): boolean =>
+  !payload.sets?.length || payload.sets.includes(group);
 
-  return {
-    input: cs.input,
-    output: cs.output,
-    destination: cs.destination,
-    debug: cs.debug,
-    color: cs.color,
-    themeColor: cs.themeColor,
-    logging: cs.logging,
-    appleStatusBarStyle: cs.appleStatusBarStyle,
-    appName: cs.appName,
-    appDeveloper: cs.appName,
-    appDeveloperUrl: cs.appName,
-    appDescription: cs.appName,
-    url: cs.url,
-    sets: cs.icons,
+export const includeMeta = (payload: Payload, group: string): boolean =>
+  includeSet(payload, group) && (!payload.meta?.length || payload.meta.includes(group));
+
+export const validateSettings = (payload: Payload): void => {
+  for (const key of ["input", "output"] as const) {
+    if (typeof payload[key] !== "string" || !payload[key].trim()) {
+      throw new Error(`Expected a non-empty ${key} path`);
+    }
+  }
+  const options = {
+    sets: Object.keys(iconGroups),
+    meta: [...Object.keys(metaGroups), "none"],
+    logging: ["silent", "inline", "minimal", "debug"],
   };
+  for (const key of ["sets", "meta", "logging"] as const) {
+    const values = payload[key];
+    if (!Array.isArray(values) || values.some((value) => !options[key].includes(value))) {
+      throw new Error(`Invalid ${key}. Choose from ${options[key].join(", ")}`);
+    }
+  }
+  if (payload.meta.includes("none") && payload.meta.length > 1) {
+    throw new Error('Use "none" alone to disable metadata');
+  }
+};
+
+// Only the CLI parses process arguments. Embedding Iconator must not consume
+// another tool's flags or call process.exit() from a programmatic build.
+export const settings = (args = process.argv.slice(2)): Payload => {
+  const string = { type: "string", requiresArg: true } as const;
+  const list = { ...string, array: true } as const;
+  const parsed = yargs(args)
+    .scriptName("iconator")
+    .strict()
+    .parserConfiguration({ "strip-aliased": true, "strip-dashed": true })
+    .options({
+      input: { ...string, alias: "i" },
+      output: { ...string, alias: "o" },
+      destination: { ...string, alias: "d" },
+      color: { ...string, alias: "c" },
+      themeColor: string,
+      appleStatusBarStyle: string,
+      sets: { ...list, choices: Object.keys(iconGroups) },
+      meta: { ...list, choices: [...Object.keys(metaGroups), "none"] },
+      debug: { type: "boolean" },
+      appName: string,
+      appDeveloper: string,
+      appDeveloperUrl: string,
+      appDescription: string,
+      logging: list,
+      url: string,
+    })
+    .parseSync();
+
+  const { _, $0, ...values } = parsed;
+  return { ...defaultSettings, ...values };
 };

@@ -288,7 +288,7 @@
             "rotate": false,
             "mask": false,
             "devicePxRatio": 2,
-            "orientation": "portrait"
+            "orientation": "landscape"
         },
         {
             "name": "apple-touch-startup-image-1620x2160.png",

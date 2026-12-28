@@ -1,64 +1,41 @@
-import { Payload } from "../types";
-import fileData from "../files.json";
-import { asyncForEach } from "../utils";
-import { join, dirname } from "path";
-import { createFolder } from "./";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { js2xml } from "xml-js";
-import * as log from "cli-block";
-
-const { writeFile } = require("fs").promises;
+import { Payload } from "../types";
+import { includeMeta } from "../settings";
+import fileData from "../files.json";
 
 export const buildMetaFiles = async (payload: Payload): Promise<Payload> => {
-  const ignoreMeta =
-    payload.meta && payload.meta.length == 1 && payload.meta[0] == "none";
-  if (ignoreMeta || payload.cached) return payload;
+  const tokens: Record<string, string> = {
+    "{{color}}": payload.color,
+    "{{themeColor}}": payload.themeColor,
+    "{{appName}}": payload.appName,
+    "{{appDescription}}": payload.appDescription,
+    "{{appDeveloper}}": payload.appDeveloper,
+    "{{appDeveloperUrl}}": payload.appDeveloperUrl,
+    "{{manifestName}}": payload.appName || "Favicons",
+    "{{manifestDescription}}": payload.appDescription || "Favicons",
+  };
 
-  if (
-    !payload.logging.includes("silent") &&
-    !payload.logging.includes("minimal")
-  ) {
-    log.BLOCK_LINE();
-    log.BLOCK_LINE("Meta files".toUpperCase());
-  } else if (!payload.logging.includes("silent")) {
-    log.BLOCK_LINE_SUCCESS("Meta files");
-  }
-
-  await asyncForEach(Object.keys(fileData), async (category) => {
-    if (!payload.meta || payload.meta.includes(category)) {
-      await asyncForEach(
-        Object.keys(fileData[category]),
-        async (filename: string) => {
-          const tempFileData = JSON.stringify(fileData[category][filename])
-            .replace(/{{color}}/g, payload.color)
-            .replace(/{{themeColor}}/g, payload.themeColor)
-            .replace(/{{appName}}/g, payload.appName)
-            .replace(/{{appDescription}}/g, payload.appDescription)
-            .replace(/{{appDeveloper}}/g, payload.appDeveloper)
-            .replace(/{{appDeveloperUrl}}/g, payload.appDeveloperUrl);
-
-          const filePath = join(payload.output, filename);
-          await createFolder(dirname(filePath));
-
-          const fileContent = filePath.includes(".xml")
-            ? js2xml(fileData, { compact: true, spaces: 4 })
-            : tempFileData;
-
-          const cacheFilePath = join(
-            process.cwd(),
-            ".cache/iconator",
-            filename
-          );
-
-          await writeFile(filePath, fileContent).then(() => {
-            !payload.logging.includes("silent") &&
-              !payload.logging.includes("minimal") &&
-              log.BLOCK_LINE_SUCCESS(filename);
-          });
-          await writeFile(cacheFilePath, fileContent);
-        }
+  for (const [category, files] of Object.entries(fileData)) {
+    if (!includeMeta(payload, category)) continue;
+    await mkdir(payload.output, { recursive: true });
+    for (const [filename, template] of Object.entries(files)) {
+      // Fill in values before serialization so quotes and control characters
+      // in application metadata cannot break either file format.
+      const json = JSON.stringify(template, (_, value) =>
+        typeof value === "string" && Object.prototype.hasOwnProperty.call(tokens, value)
+          ? tokens[value]
+          : value
       );
+      const content = filename.endsWith(".xml")
+        ? js2xml(JSON.parse(json), { compact: true, spaces: 4 })
+        : json;
+      await writeFile(join(payload.output, filename), content);
+      if (!payload.logging?.includes("silent") && !payload.logging?.includes("minimal")) {
+        console.log(filename);
+      }
     }
-  });
-
+  }
   return payload;
 };

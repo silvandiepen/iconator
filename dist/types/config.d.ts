@@ -1,8 +1,8 @@
 export interface Icon {
     name: string;
-    width?: number;
-    height?: number;
-    sizes?: IconSizes;
+    width: number;
+    height: number;
+    sizes?: IconSizes[];
     transparent: boolean;
     rotate: false | number;
     mask: boolean;
